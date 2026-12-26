@@ -1,0 +1,24 @@
+---
+import Base from '../../layouts/Base.astro';
+import { site, entries, day } from '../../site';
+const posts = await entries('blog');
+---
+<Base title="Blog">
+  {/* Keeps the page out of search results while it is empty. */}
+  {!posts.length && <meta name="robots" content="noindex" slot="head" />}
+  <div class="wrap page">
+  <h1>Blog</h1>
+  {site.substack && <div class="links"><a href={site.substack}>Follow on Substack</a></div>}
+  {posts.length ? <ul class="posts">{posts.map((e) => (
+    <li><h2><a href={`/blog/${e.id}/`}>{e.data.title}</a>{e.data.draft && <span class="tag">Draft</span>}</h2>
+      <p>{e.data.summary}</p><p class="soft">{day(e.data.date)}</p></li>
+  ))}</ul> : <p class="empty">No posts yet.</p>}
+</div></Base>
+<style>
+  .posts{list-style:none;margin:28px 0 0;padding:0;border-bottom:1px solid var(--line)}
+  .posts li{border-top:1px solid var(--line);padding-block:20px}
+  .posts h2{font-size:24px}
+  .posts h2 a{text-decoration:none}
+  .posts p{margin:6px 0 0}
+  .empty{margin:28px 0 0;padding-top:24px;border-top:1px solid var(--line)}
+</style>

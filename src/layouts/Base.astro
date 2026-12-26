@@ -1,0 +1,55 @@
+---
+import '@fontsource-variable/instrument-sans';
+import '../styles/global.css';
+import { site, entries } from '../site';
+// `overlay` lets the page run beneath the header, as the home page's paper does.
+const { title, description = site.description, overlay = false } = Astro.props;
+const full = title ? `${title} | ${site.name}` : site.name;
+const path = Astro.url.pathname;
+// Blog joins the menu by itself once a post is published.
+const nav = [['Home', '/'], ['Work', '/work/'], ...((await entries('blog')).length ? [['Blog', '/blog/']] : []), ['About', '/about/']];
+const rest = site.name.startsWith(site.short) ? site.name.slice(site.short.length) : '';
+// The number is the scrap of paper each link hangs from, in public/paper/corner.
+const links = [[site.email, `mailto:${site.email}`, 11], ['GitHub', site.github, 4], ['LinkedIn', site.linkedin, 6]];
+const here = (href) => (href === '/' ? path === '/' : path.startsWith(href));
+---
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{full}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={new URL(path, Astro.site)} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:title" content={full} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={new URL(path, Astro.site)} />
+    {/* The picture that LinkedIn, WhatsApp and others show when someone shares a link. */}
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:image" content={new URL('/share.jpg', Astro.site)} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A brain made of torn, coloured tissue paper, with a neural network in a paper thought bubble" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site"><div class="wrap">
+      {/* The name leads back to Home from every page, and from Home to About. */}
+      <a class="brand" href={path === '/' ? '/about/' : '/'} aria-label={path === '/' ? `${site.name}, about me` : `${site.name}, home`}><b>{rest ? site.short : site.name}{rest && <span class="more">{rest}</span>}</b></a>
+      <nav aria-label="Main">{nav.map(([label, href]) => <a href={href} aria-current={here(href) ? 'page' : undefined}>{label}</a>)}</nav>
+    </div></header>
+    <main id="main" class:list={{ under: overlay }}><slot /></main>
+    {/* One thread across the page, with the name and links hanging from it. Home shows the same links as plain text. */}
+    <footer class="site"><div class="wrap"><div class="net">
+      <span class="stop name"><i class="node"><img src="/paper/corner/2.webp" alt="" loading="lazy" /></i><span>{site.name}</span></span>
+      {links.map(([label, href, piece], i) => <>
+        <svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d={i % 2 ? 'M0 20C30 34 70 34 100 20' : 'M0 20C30 6 70 6 100 20'} /></svg>
+        <a class="stop" href={href}><i class="node"><img src={`/paper/corner/${piece}.webp`} alt="" loading="lazy" /></i>{label === site.email ? <><span class="long">{label}</span><span class="brief">Email</span></> : <span>{label}</span>}</a>
+      </>)}
+    </div></div></footer>
+  </body>
+</html>

@@ -1,0 +1,6 @@
+---
+import Base from '../../layouts/Base.astro';
+import Work from '../../components/Work.astro';
+import { entries } from '../../site';
+---
+<Base title="Work"><div class="wrap page"><h1 style="margin:0 0 28px -.028em">Work</h1><Work items={await entries('work')} /></div></Base>

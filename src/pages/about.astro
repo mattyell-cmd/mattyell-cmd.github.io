@@ -1,0 +1,27 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="About"><div class="wrap page about-page">
+  <div class="top"><h1>About</h1><p class="lede">I’m studying cognitive science and AI with an interest in AI safety.</p></div>
+  <img class="me" src="/me.jpg" alt="Matthew Elliott" width="396" height="443" />
+  <div class="prose">
+    <p>I got from psychology to AI because I realised we might be making digital minds, and I was really interested in that. I’d like to work on anything related to AI safety, with an emphasis on methods from psychology and cognitive science.</p>
+    <p>I’m looking for part-time research work, internships or any other opportunities to get experience.</p>
+    <h2>Education</h2>
+    <p>MSc Cognitive Science and Artificial Intelligence, 2026 to 2027<br />Birkbeck, University of London</p>
+    <p>BSc (Hons) Psychology, 2023 to 2026<br />University of Kent</p>
+  </div>
+</div></Base>
+<style>
+  /* The photo sits beside the words, so everything starts at the top of the page. */
+  .about-page{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'top photo' 'text photo';grid-template-rows:auto 1fr;column-gap:clamp(32px,3.6vw,72px)}
+  .top{grid-area:top}
+  .about-page{padding-bottom:20px}
+  .about-page .prose{grid-area:text;margin-top:20px}
+  .about-page h2{margin-top:30px}
+  .me{grid-area:photo;width:230px;height:auto;border-radius:6px;margin-top:8px}
+  @media(max-width:620px){
+    .about-page{grid-template-columns:minmax(0,1fr);grid-template-areas:'top' 'photo' 'text'}
+    .me{width:170px;margin-top:22px}
+  }
+</style>

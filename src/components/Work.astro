@@ -1,0 +1,12 @@
+---
+const { items } = Astro.props;
+---
+<ul class="list">
+  {items.map((e) => (
+    <li><a href={`/work/${e.id}/`}>
+      <img src={`/paper/corner/${e.data.piece}.webp`} alt="" loading="lazy" />
+      <span>{e.data.title}{e.data.note && <span class="note">{e.data.note}</span>}{e.data.draft && <span class="tag">Draft</span>}</span>
+      <span class="when"><span class="kind">{e.data.kind}, </span>{e.data.date.getUTCFullYear()}</span>
+    </a></li>
+  ))}
+</ul>
