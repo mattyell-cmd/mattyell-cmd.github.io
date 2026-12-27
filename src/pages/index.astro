@@ -40,7 +40,7 @@ const small = '(max-width:760px),(max-aspect-ratio:12/10)', large = '(min-width:
   .stage{width:min(100%,1440px,(100svh - 60px)*1.86);min-width:900px;margin-left:auto}
   .words{position:absolute;left:max(0px,(100% - 1180px)/2);bottom:clamp(20px,5svh,52px);pointer-events:none;z-index:1}
   /* Tells people there is more below, and goes as soon as they scroll. */
-  .cue{display:none;position:absolute;z-index:2;right:max(clamp(18px,4.5vw,56px),(100% - 1180px)/2 + clamp(18px,4.5vw,56px));bottom:clamp(16px,3svh,30px);min-height:44px;align-items:center;gap:.4em;font-size:19px;font-weight:500;text-decoration:none}
+  .cue{display:none;position:absolute;z-index:2;right:max(clamp(18px,4.5vw,56px),(100% - 1180px)/2 + clamp(18px,4.5vw,56px));bottom:clamp(16px,3svh,30px);min-height:44px;align-items:center;gap:.4em;margin-right:-20px;padding-inline:20px;border-radius:999px;background:color-mix(in srgb,var(--paper) 82%,transparent);font-size:19px;font-weight:500;text-decoration:none}
   .cue:hover{text-decoration:underline}
   .cue span{animation:bob 1.6s ease-in-out infinite}
   @keyframes bob{50%{transform:translateY(5px)}}
@@ -70,7 +70,7 @@ const small = '(max-width:760px),(max-aspect-ratio:12/10)', large = '(min-width:
     /* The headline rises a little as the brain zooms in. The introduction appears beneath it on the way, and both carry on into the space the network leaves. */
     .words{transform:translateY(calc(-1*var(--over,0px) - var(--rise,0px) - 44svh*var(--lift,0)))}
     .intro{position:absolute;top:100%;left:clamp(18px,4.5vw,56px);margin-top:20px;width:max-content;max-width:min(var(--big)*10.52,56vw - 56px);opacity:calc(var(--grow,0)*4 - 1.2)}
-    .work{position:relative;z-index:2;margin-top:215vh;pointer-events:none;box-sizing:border-box;min-height:var(--fill,0px);display:flex;flex-direction:column}
+    .work{position:relative;z-index:2;margin-top:165vh;pointer-events:none;box-sizing:border-box;min-height:var(--fill,0px);display:flex;flex-direction:column}
     /* Spare height is shared between the space above the heading and the space below the list. */
     .work::before{content:'';flex:1}
     .work::after{content:'';flex:4}

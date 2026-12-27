@@ -4,7 +4,7 @@ import corner from '../paper/corner.json';
 import phone from '../paper/phone.json';
 // `set` picks the collage: `corner` for wide screens, `phone` for narrow ones. Pieces spring back to their places when let go.
 // Anything passed inside the tag, such as a photo, sits underneath the paper.
-// Inside a [data-zoom] section, the first screen shows the whole brain and scrolling zooms in.
+// Inside a [data-zoom] section, the first screen is close up on the brain and scrolling goes further in.
 const { set, threads = false } = Astro.props;
 const { w: W, h: H, pieces } = { corner, phone }[set];
 // The network is the brain's thought. Three little bubbles of pale tissue lead up to it from the front of the brain,
@@ -312,13 +312,15 @@ const edges = [...net.map((e) => [...e, 'net']), ...inner.map((e) => [...e, 'in'
       Object.assign(fit, { k, start: at, x: wide / 2 - stage.offsetLeft - k * s * (l + r) / 2, y: from + tall / 2 - stage.offsetTop - k * s * (u + d) / 2 });
     }
   }
+  // The page opens most of the way in: 1 would show the whole picture and 0 is the full close-up. Scrolling goes the rest.
+  const START = 0.3;
   function target() {
     if (!section || !fills || calm.matches || !box.clientWidth) return 0;
     const room = zoomRoom();
     if (room < 50) return 0;
     // The last stretch holds still, so the close-up rests before the page moves on.
     const t = Math.min(1, Math.max(0, -section.getBoundingClientRect().top / (room * 0.85)));
-    return 1 - t * t * (3 - 2 * t);
+    return START * (1 - t * t * (3 - 2 * t));
   }
   // The headline starts up the page as soon as the picture moves, and waits just under the cloud until the thought goes in.
   const rise = () => {
