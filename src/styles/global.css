@@ -1,7 +1,7 @@
 :root{color-scheme:light;--paper:#fbf7eb;--ink:#241a33;--soft:#635c70;--line:#d6d3dc;--blue:#3a57c4;
   --text:'Instrument Sans Variable','Helvetica Neue',Arial,sans-serif;--head:var(--text);--hw:560;--track:-.022em}
 *{box-sizing:border-box;min-width:0}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;background:var(--paper)}
 body{margin:0;background:var(--paper);color:var(--ink);font:clamp(18px,1.35vw + 9px,21px)/1.6 var(--text);overflow-x:clip}
 h1,h2,h3{font-family:var(--head);font-weight:var(--hw);line-height:1.1;letter-spacing:var(--track);margin:0;text-wrap:balance}
 h1{font-size:clamp(36px,4.9vw,58px)}
@@ -25,9 +25,9 @@ header.site a:hover,header.site a[aria-current]{text-decoration:underline}
 header.site nav{display:flex;flex-wrap:wrap;gap:0 24px;margin:0 -20px 0 auto}
 .brand{margin-left:-20px;gap:.3em}
 .brand b{font-weight:650;white-space:nowrap}
-/* "Matt" grows into "Matthew" when pointed at. */
+/* "Matt" grows into "Matthew Elliott" when pointed at, or once the page is scrolled. */
 .brand .more{display:inline-block;max-width:0;overflow:hidden;opacity:0;vertical-align:bottom;white-space:pre;transition:max-width .35s ease,opacity .35s ease}
-.brand:hover .more,.brand:focus-visible .more{max-width:6em;opacity:1}
+.scrolled .brand .more,.brand:hover .more,.brand:focus-visible .more{max-width:6em;opacity:1}
 header.site a.brand:hover{text-decoration:none}
 /* See-through labels: a light tint and a soft blur keep the words readable over paper and text. */
 .brand,header.site nav{pointer-events:auto;background:color-mix(in srgb,var(--paper) 28%,transparent);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);border-radius:999px;padding-inline:20px;transition:background-color .2s}
@@ -102,6 +102,11 @@ footer.site .wrap{flex:1;min-width:0}
   header.site .wrap{flex-wrap:nowrap;gap:8px}
   .brand{margin-left:-16px;padding-inline:16px;white-space:nowrap}
   header.site nav{flex-wrap:nowrap;margin-right:-16px;padding-inline:16px;gap:0 16px}
+}
+/* What scrolls under the menu fades out there, rather than showing behind the words. */
+@media(max-width:760px),(max-aspect-ratio:12/10){
+  header.site{background:linear-gradient(var(--paper) 66%,transparent)}
+  .brand,header.site nav{background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 }
 @media(max-width:480px){
   header.site{font-size:clamp(13px,3.85vw,16px)}

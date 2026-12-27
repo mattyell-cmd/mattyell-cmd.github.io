@@ -4,7 +4,7 @@ import corner from '../paper/corner.json';
 import phone from '../paper/phone.json';
 // `set` picks the collage: `corner` for wide screens, `phone` for narrow ones. Pieces spring back to their places when let go.
 // Anything passed inside the tag, such as a photo, sits underneath the paper.
-// Inside a [data-zoom] section, it opens on the whole brain and scrolling zooms in.
+// Inside a [data-zoom] section, the first screen shows the whole brain and scrolling zooms in.
 const { set, threads = false } = Astro.props;
 const { w: W, h: H, pieces } = { corner, phone }[set];
 // The network is the brain's thought. Three little bubbles of pale tissue lead up to it from the front of the brain,
@@ -39,11 +39,8 @@ if (threads) brain.filter((a) => !linked.has(a.i)).forEach((a) => {
   inner.push([a.i, b.i]);
 });
 const edges = [...net.map((e) => [...e, 'net']), ...inner.map((e) => [...e, 'in'])];
-// The piece the pointer nudges when the page opens: a big one near the middle.
-const hint = n.map((p, i) => ({ i, area: p.w * p.h, ok: p.layer < 0 && p.X > W * 0.42 && p.X < W * 0.75 && p.Y > H * 0.12 && p.Y < H * 0.75 }))
-  .filter((o) => o.ok).sort((a, b) => b.area - a.area)[0]?.i ?? 0;
 ---
-<div class:list={["paper", set]} data-hint={hint} style={`aspect-ratio:${W}/${H}`} data-w={W} data-h={H} data-cloud={`${cloud.x},${cloud.y}`}>
+<div class:list={["paper", set]} style={`aspect-ratio:${W}/${H}`} data-w={W} data-h={H} data-cloud={`${cloud.x},${cloud.y}`}>
   <slot />
   {threads && <div class="sheet" aria-hidden="true" data-w={cloud.rx} data-h={cloud.ry} style={`width:${(cloud.rx * 200) / W}%;height:${(cloud.ry * 200) / H}%`}><img src="/paper/bubble/0.webp" alt="" draggable="false" loading="lazy" /></div>}
   {n.map((p, i) => (
@@ -56,23 +53,21 @@ const hint = n.map((p, i) => ({ i, area: p.w * p.h, ok: p.layer < 0 && p.X > W *
     {edges.map(([a, b, kind]) => <path pathLength="1" class={kind} data-a={a} data-b={b} d={`M${n[a].X} ${n[a].Y}L${n[b].X} ${n[b].Y}`} />)}
     {threads && n.map((p) => <circle class={p.layer < 0 ? 'in' : p.layer === 3 && p.file === 'bubble/1' ? 'net small' : 'net'} cx={p.X} cy={p.Y} r={p.layer === 3 ? [2.6, 3.4, 4.2][Number(p.file.slice(-1)) - 1] : 4.2} />)}
   </svg>
-  <svg class="hint" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M5 2v17l4.6-4.2 3.3 7.6 2.9-1.3-3.3-7.4 6.3-.4z" /></svg>
 </div>
 <style>
   .paper{position:relative;isolation:isolate}
-  /* Hidden until the pieces have loaded, so nothing flashes before the opening. */
-  @media(scripting:enabled){.paper:not(.ready){visibility:hidden}}
+  /* Hidden until the pieces have loaded, so it never appears half finished. */
+  .paper{opacity:0;transition:opacity .25s}
+  .paper.ready{opacity:1}
   /* The corner collage runs off the top and right edges of the page. */
   .corner{clip-path:inset(-900px -1200px -400px -900px)}
   .sheet{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}
   .sheet img{width:100%;height:100%;max-width:none}
-  .piece{position:absolute;mix-blend-mode:multiply;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;will-change:transform}
+  .piece{position:absolute;mix-blend-mode:multiply;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;will-change:transform}
   /* The network lies on top of the cloud, so its colours stay clean. */
   .piece:is([data-layer='0'],[data-layer='1'],[data-layer='2']){mix-blend-mode:normal}
   .piece img{width:100%;height:100%;pointer-events:none;max-width:none}
   .piece.held{cursor:grabbing}
-  /* This one fills the screen, so on tablets an up or down swipe must still scroll. */
-  .corner .piece{touch-action:pan-y}
   .threads{z-index:9999;position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
   .threads path{fill:none;stroke:#241a33;stroke-width:1.3;opacity:.5}
   .threads .in{opacity:.26}
@@ -82,9 +77,6 @@ const hint = n.map((p, i) => ({ i, area: p.w * p.h, ok: p.layer < 0 && p.X > W *
   .phone .threads path{stroke-width:3.4}
   .phone .threads circle{r:9px;stroke-width:4}
   .phone .threads circle.small{r:4.5px;stroke-width:2.6}
-  .hint{position:absolute;left:0;top:0;z-index:10000;pointer-events:none;opacity:0;transition:opacity .4s;fill:var(--ink);stroke:var(--paper);stroke-width:1.5;stroke-linejoin:round}
-  .hint.on{opacity:1}
-  @media(hover:none){.hint{display:none}}
 </style>
 <script>
   document.querySelectorAll<HTMLElement>('.paper').forEach((box) => {
@@ -99,7 +91,6 @@ const hint = n.map((p, i) => ({ i, area: p.w * p.h, ok: p.layer < 0 && p.X > W *
   // `step` is a bubble's place on the way from the brain to the network: 0, 1 or 2.
   nodes.filter((p) => p.step === 0).forEach((p, k) => { p.step = k; });
   const threads = [...box.querySelectorAll('.threads path')].map((el, k) => ({ el, faded: '', a: Number(el.dataset.a), b: Number(el.dataset.b), bow: ((k * 37) % 11 - 5) / 60 }));
-  const hint = box.querySelector<SVGElement>('.hint'), hintAt = Number(box.dataset.hint);
   let held = -1, frame = 0, z = 1, easing = 0;
   // How far the picture is zoomed out: 1 shows the whole brain, 0 is the resting view.
   let out = 0;
@@ -123,19 +114,17 @@ const hint = n.map((p, i) => ({ i, area: p.w * p.h, ok: p.layer < 0 && p.X > W *
   const HOME = fills ? [268, 302] : [300, 1054], END = [1050, 190], SMALL = 0.14;
   const net = { x: HOME[0], y: HOME[1], wide: 1, tall: 1, size: 1, seen: 1 };
   const steps = [0, 1, 2].map(() => ({ x: 0, y: 0, size: 1, seen: 1 }));
-  // How much of the thought has appeared, for the opening: each bubble in turn, then the network.
   // The cloud of paper behind the network.
   const paper = [...box.querySelectorAll<HTMLElement>('.sheet')].map((el) => ({ el, w: Number(el.dataset.w), h: Number(el.dataset.h), faded: '' }));
   const [CX, CY] = (box.dataset.cloud ?? '0,0').split(',').map(Number);
-  const born = { steps: [1, 1, 1], net: 1 };
   const mix = (a: number, b: number, t: number) => a + (b - a) * t;
   const smooth = (t: number) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
   const blend = (a: Place, b: Place, t: number): Place => ({
     net: a.net.map((v, i) => mix(v, b.net[i], t)), scale: a.scale.map((v, i) => mix(v, b.scale[i], t)),
     steps: a.steps.map((q, k) => q.map((v, i) => mix(v, b.steps[k][i], t))), grow: mix(a.grow, b.grow, t),
   });
-  // At the very top the picture has the screen to itself, so it is enlarged to fill it and centred.
-  // `lead` is how much of that is in force.
+  // On the first screen the picture is enlarged to fill the space between the menu and the words. `lead` is how much of that
+  // is in force: scrolling on a computer lets go of it, and small screens, which have no zoom, keep it.
   const fit = { k: 1, x: 0, y: 0, start: beside };
   let lead = 0;
   // While zooming, the brain also comes down the page by this much. On phones it always sits lower, to leave room for the thought.
@@ -143,24 +132,22 @@ const hint = n.map((p, i) => ({ i, area: p.w * p.h, ok: p.layer < 0 && p.X > W *
   const ease = (from: number, to: number) => smooth((over / innerHeight - from) / (to - from));
   const TUCK = 0.7, tuckX = (x: number) => 870 + (x - 525) * TUCK, tuckY = (y: number) => -190 + (y + 440) * TUCK;
   type Part = { brain: boolean; step: number; hx: number; hy: number };
-  // The network grows out of the last bubble as it is born.
   const atX = (p: Part, x: number) => (p.brain ? mix(mix(x, mapX(x), out), tuckX(x), tuck)
     : p.step >= 0 ? steps[p.step].x + (x - p.hx) * steps[p.step].size
-    : mix(steps[2].x, net.x + (x - HOME[0]) * net.wide, born.net));
+    : net.x + (x - HOME[0]) * net.wide);
   const atY = (p: Part, y: number) => (p.brain ? mix(mix(y + DROP, mapY(y), out), tuckY(y), tuck)
     : p.step >= 0 ? steps[p.step].y + (y - p.hy) * steps[p.step].size
-    : mix(steps[2].y, net.y + (y - HOME[1]) * net.tall, born.net));
-  const bornOf = (p: Part) => (p.brain ? 1 : p.step >= 0 ? born.steps[p.step] : born.net);
+    : net.y + (y - HOME[1]) * net.tall);
   const seenOf = (p: Part) => (p.brain ? 0 : p.step >= 0 ? steps[p.step].seen : net.seen);
 
   function draw() {
     const s = box.clientWidth / W;
     for (const p of nodes) {
-      const size = p.brain ? 1 + (FAR - 1) * out + (TUCK - 1) * tuck : (p.step >= 0 ? steps[p.step].size : net.size) * bornOf(p), full = size * (1 + p.z);
+      const size = p.brain ? 1 + (FAR - 1) * out + (TUCK - 1) * tuck : (p.step >= 0 ? steps[p.step].size : net.size), full = size * (1 + p.z);
       p.el.style.transform = `translate(${(atX(p, p.mx) - p.mx + p.x) * s}px,${(atY(p, p.my) - p.my + p.y) * s}px) rotate(${p.r}deg)${full === 1 ? '' : ` scale(${full})`}`;
       p.dot?.setAttribute('cx', String(atX(p, p.hx) + p.x)); p.dot?.setAttribute('cy', String(atY(p, p.hy) + p.y));
       if (p.brain) continue;
-      const faded = (Math.min(1, bornOf(p) * 2) * seenOf(p)).toFixed(3);
+      const faded = seenOf(p).toFixed(3);
       if (faded === p.faded) continue;
       p.faded = faded;
       p.el.style.opacity = faded;
@@ -171,9 +158,9 @@ const hint = n.map((p, i) => ({ i, area: p.w * p.h, ok: p.layer < 0 && p.X > W *
     const lying = nodes.filter((p) => !p.brain && p.step < 0), drift = (of: 'x' | 'y') => lying.reduce((t, p) => t + p[of], 0) / (lying.length || 1);
     const dx = drift('x'), dy = drift('y');
     for (const q of paper) {
-      const x = mix(steps[2].x, net.x + (CX - HOME[0]) * net.wide, born.net), y = mix(steps[2].y, net.y + (CY - HOME[1]) * net.tall, born.net);
-      q.el.style.transform = `translate(${(x - q.w + dx) * s}px,${(y - q.h + dy) * s}px) scale(${net.wide * born.net},${net.tall * born.net})`;
-      const faded = (Math.min(1, born.net * 3) * net.seen).toFixed(3);
+      const x = net.x + (CX - HOME[0]) * net.wide, y = net.y + (CY - HOME[1]) * net.tall;
+      q.el.style.transform = `translate(${(x - q.w + dx) * s}px,${(y - q.h + dy) * s}px) scale(${net.wide},${net.tall})`;
+      const faded = net.seen.toFixed(3);
       if (faded !== q.faded) { q.faded = faded; q.el.style.opacity = faded; q.el.style.visibility = Number(faded) ? '' : 'hidden'; }
     }
     for (const t of threads) {
@@ -181,11 +168,9 @@ const hint = n.map((p, i) => ({ i, area: p.w * p.h, ok: p.layer < 0 && p.X > W *
       const x1 = atX(a, a.hx) + a.x, y1 = atY(a, a.hy) + a.y, x2 = atX(b, b.hx) + b.x, y2 = atY(b, b.hy) + b.y;
       t.el.setAttribute('d', `M${x1} ${y1}Q${(x1 + x2) / 2 - (y2 - y1) * t.bow} ${(y1 + y2) / 2 + (x2 - x1) * t.bow} ${x2} ${y2}`);
       if (a.brain && b.brain) continue;
-      const faded = (0.5 * Math.min(1, bornOf(a), bornOf(b)) * Math.max(seenOf(a), seenOf(b))).toFixed(3);
+      const faded = (0.5 * Math.max(seenOf(a), seenOf(b))).toFixed(3);
       if (faded !== t.faded) (t.el as SVGElement).style.opacity = t.faded = faded;
     }
-    const h = nodes[hintAt];
-    if (hint) hint.style.transform = `translate(${(atX(h, h.hx) + h.x) * s - 5}px,${(atY(h, h.hy) + h.y) * s - 2}px)`;
   }
   function step() {
     let moving = false;
@@ -228,7 +213,7 @@ const hint = n.map((p, i) => ({ i, area: p.w * p.h, ok: p.layer < 0 && p.X > W *
   }
   function stirAt(mx = 0, my = 0) {
     if (!mouse || calm.matches || !box.clientWidth) return;
-    if (held >= 0 || box.style.pointerEvents === 'none' || !box.classList.contains('ready')) return calmDown();
+    if (held >= 0 || !box.classList.contains('ready')) return calmDown();
     const r = box.getBoundingClientRect(), k = r.width / W, x = (mouse.x - r.left) / k, y = (mouse.y - r.top) / k;
     const cap = (v: number) => Math.max(-2.6, Math.min(2.6, v * 0.09));
     const wx = cap(mx), wy = cap(my);
@@ -242,7 +227,6 @@ const hint = n.map((p, i) => ({ i, area: p.w * p.h, ok: p.layer < 0 && p.X > W *
       p.vx += (wx * near) / k; p.vy += (wy * near) / k;
       any = true;
     }
-    if (any && !stirred) stopHint();
     if (any || stirred) run();
     stirred = any;
   }
@@ -256,7 +240,7 @@ const hint = n.map((p, i) => ({ i, area: p.w * p.h, ok: p.layer < 0 && p.X > W *
     let sx = 0, sy = 0, ox = 0, oy = 0;
     p.el.addEventListener('pointerdown', (e) => {
       if (e.button || held >= 0) return;
-      stopHint(); calmDown();
+      calmDown();
       held = i; p.el.setPointerCapture(e.pointerId); p.el.classList.add('held'); p.el.style.zIndex = String(++z);
       sx = e.clientX; sy = e.clientY; ox = p.tx; oy = p.ty;
     });
@@ -273,21 +257,7 @@ const hint = n.map((p, i) => ({ i, area: p.w * p.h, ok: p.layer < 0 && p.X > W *
     p.el.addEventListener('pointerup', drop);
     p.el.addEventListener('pointercancel', drop);
   });
-  // A quiet hint when the page opens: a pointer rests on one piece, nudges it and lets go.
-  const timers: number[] = [];
-  const at = (ms: number, f: () => void) => timers.push(window.setTimeout(f, ms));
   const settle = () => nodes.forEach((q) => { q.px = 0; q.py = 0; });
-  function stopHint() { timers.forEach(clearTimeout); hint?.classList.remove('on'); settle(); const p = nodes[hintAt]; p.tx = p.ty = p.tr = 0; run(); }
-  let hinted = false;
-  function startHint() {
-    if (calm.matches || hinted || !box.clientWidth) return;
-    hinted = true;
-    const p = nodes[hintAt];
-    at(900, () => hint?.classList.add('on'));
-    at(1700, () => { p.tx = -46; p.ty = 32; p.tr = -5; pull(hintAt, -46, 32); run(); });
-    at(3000, () => { p.tx = p.ty = p.tr = 0; settle(); run(); });
-    at(4000, () => hint?.classList.remove('on'));
-  }
   addEventListener('resize', draw);
 
   // Scrolling through the section drives the zoom, and --grow lets the headline follow it.
@@ -305,7 +275,7 @@ const hint = n.map((p, i) => ({ i, area: p.w * p.h, ok: p.layer < 0 && p.X > W *
   };
   // How far the page has gone past the zoom.
   const past = () => {
-    const room = section && box.clientWidth && !calm.matches ? zoomRoom() : 0;
+    const room = section && fills && box.clientWidth && !calm.matches ? zoomRoom() : 0;
     return room < 50 ? 0 : Math.max(0, -section!.getBoundingClientRect().top - room);
   };
   // Work is made tall enough for the page to end with the headline just under the menu, whatever the window's height.
@@ -315,13 +285,11 @@ const hint = n.map((p, i) => ({ i, area: p.w * p.h, ok: p.layer < 0 && p.X > W *
     const text = words.offsetHeight * 1.34 + (intro.offsetTop - words.offsetHeight) + intro.offsetHeight;
     section!.style.setProperty('--fill', `${Math.max(0, innerHeight - foot - top - text)}px`);
   }
-  // How far the page scrolls by itself, and so how far it takes for the picture to settle into place.
-  const settleBy = () => (zoomRoom() ? Math.max(100, innerHeight * 0.16) : 76);
-  const leading = () => (!section || calm.matches || !box.clientWidth ? 0 : 1 - smooth(scrollY / settleBy()));
   function frameIt() {
     Object.assign(fit, { k: 1, x: 0, y: 0, start: beside });
     if (!section || calm.matches || !box.clientWidth) return;
-    const s = box.clientWidth / W, wide = document.documentElement.clientWidth, tall = innerHeight, edge = Math.min(36, wide * 0.02);
+    const s = box.clientWidth / W, wide = document.documentElement.clientWidth, from = 58, edge = Math.min(36, wide * 0.02);
+    const tall = (fills ? innerHeight - 40 : words ? words.offsetTop : innerHeight) - from;
     let best = 0;
     for (const t of [0, 0.25, 0.5, 0.75, 1]) {
       const at = blend(above, beside, t);
@@ -341,11 +309,11 @@ const hint = n.map((p, i) => ({ i, area: p.w * p.h, ok: p.layer < 0 && p.X > W *
       const k = Math.min((wide - 2 * edge) / ((r - l) * s), (tall - 2 * edge) / ((d - u) * s));
       if (k < best * 1.02) continue;
       best = k;
-      Object.assign(fit, { k, start: at, x: wide / 2 - stage.offsetLeft - k * s * (l + r) / 2, y: tall / 2 - stage.offsetTop - k * s * (u + d) / 2 });
+      Object.assign(fit, { k, start: at, x: wide / 2 - stage.offsetLeft - k * s * (l + r) / 2, y: from + tall / 2 - stage.offsetTop - k * s * (u + d) / 2 });
     }
   }
   function target() {
-    if (!section || calm.matches || !box.clientWidth) return 0;
+    if (!section || !fills || calm.matches || !box.clientWidth) return 0;
     const room = zoomRoom();
     if (room < 50) return 0;
     // The last stretch holds still, so the close-up rests before the page moves on.
@@ -358,10 +326,9 @@ const hint = n.map((p, i) => ({ i, area: p.w * p.h, ok: p.layer < 0 && p.X > W *
     const under = stage.offsetTop + (box.clientWidth / W) * (rest.net[1] + (CY - HOME[1] + paper[0].h * 0.94) * rest.scale[1]);
     return Math.max(0, Math.min(innerHeight * 0.4, words.offsetTop - under - innerHeight * 0.04));
   };
-  function show(value: number, way = past(), first = leading()) {
+  function show(value: number, way = past()) {
     out = value;
-    // Where there is a zoom, the opening view gives way to it. Elsewhere it settles as the headline arrives.
-    lead = fills ? out : first;
+    lead = fills ? out : 1;
     over = way;
     // Everything is measured before anything is changed, so the browser lays the page out once per frame.
     const shift = Math.max(0, past() - innerHeight * HOLD - catchUp()), visible = box.clientWidth > 0, room = visible ? rise() : 0;
@@ -400,87 +367,21 @@ const hint = n.map((p, i) => ({ i, area: p.w * p.h, ok: p.layer < 0 && p.X > W *
   // Mouse wheels move in jumps, so glide towards the scroll position.
   function glide() {
     stirAt();
-    const gap = target() - out, behind = past() - over, back = fills ? 0 : leading() - lead;
-    const done = Math.abs(gap) < 0.001 && Math.abs(behind) < 0.5 && Math.abs(back) < 0.002;
-    if (done) show(target()); else show(out + gap * 0.12, over + behind * 0.12, lead + back * 0.12);
+    const gap = target() - out, behind = past() - over;
+    const done = Math.abs(gap) < 0.001 && Math.abs(behind) < 0.5;
+    if (done) show(target()); else show(out + gap * 0.12, over + behind * 0.12);
     easing = done ? 0 : requestAnimationFrame(glide);
-    if (done && !out && !hinted) startHint();
   }
   if (section) {
     addEventListener('scroll', () => { if (!easing && box.clientWidth) easing = requestAnimationFrame(glide); }, { passive: true });
     addEventListener('resize', () => { fill(); frameIt(); show(target()); });
     document.fonts?.ready.then(fill);
   }
-  // The opening: the brain starts as a speck in the middle of the screen and slowly comes closer. Then it has a thought:
-  // the three bubbles appear one after another on the way up, and the network opens out of the last one.
-  // If someone scrolls before it has finished, it hurries up.
-  function open(done: () => void) {
-    const FROM = 0.02, time = 3600, think = 2300, r = box.getBoundingClientRect(), k = r.width / box.offsetWidth || 1;
-    box.style.transformOrigin = `${(innerWidth / 2 - r.left) / k}px ${(innerHeight / 2 - r.top) / k}px`;
-    box.style.willChange = 'transform';
-    box.style.pointerEvents = 'none';
-    let t = 0, last = 0, thought = 0;
-    // A little past full size and back, so each bubble lands softly.
-    const pop = (v: number) => { v = Math.min(1, Math.max(0, v)) - 1; return 1 + v * v * (2.1 * v + 1.1); };
-    requestAnimationFrame(function move(now) {
-      const passed = (last ? Math.min(100, now - last) : 0) * (scrollY > 4 ? 5 : 1);
-      last = now;
-      if (t < 1) {
-        t = Math.min(1, t + passed / time);
-        // Growing by a steady proportion, rather than a steady amount, is what makes it feel like moving closer.
-        box.style.transform = `scale(${FROM ** ((1 - t) ** 1.7)})`;
-        box.style.opacity = String(Math.min(1, t / 0.12));
-        if (t === 1) for (const k of ['transform', 'transform-origin', 'opacity', 'will-change']) box.style.removeProperty(k);
-        return requestAnimationFrame(move);
-      }
-      thought = Math.min(1, thought + passed / think);
-      born.steps = [0, 1, 2].map((k) => pop((thought - 0.06 - k * 0.16) / 0.2));
-      born.net = smooth((thought - 0.52) / 0.48);
-      draw();
-      if (thought < 1) return requestAnimationFrame(move);
-      box.style.removeProperty('pointer-events');
-      done();
-    });
-  }
-  // Once the picture has had a moment to itself, the page scrolls a little on its own, which brings in the
-  // headline and menu and shows there is more below. It happens once, and any input from the visitor stops it.
-  const inputs = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
-  let nudging = false;
-  const stopNudge = () => { nudging = false; inputs.forEach((k) => removeEventListener(k, stopNudge)); };
-  function nudge(wait: number) {
-    if (!section || calm.matches || !box.clientWidth) return;
-    nudging = true;
-    inputs.forEach((k) => addEventListener(k, stopNudge, { passive: true }));
-    setTimeout(() => {
-      if (!nudging || scrollY > 4) return stopNudge();
-      // Without the zoom it goes less far, so Work doesn't poke in at the bottom.
-      const far = settleBy(), time = 1500;
-      let start = 0;
-      requestAnimationFrame(function move(now) {
-        if (!nudging) return;
-        start ||= now;
-        const t = Math.min(1, (now - start) / time);
-        scrollTo({ top: far * t * t * (3 - 2 * t), behavior: 'instant' });
-        if (t < 1) requestAnimationFrame(move); else stopNudge();
-      });
-    }, wait);
-  }
-  // The home page decides whether it plays, in its head, so the words can wait for it.
-  const opening = box.clientWidth > 0 && document.documentElement.classList.contains('opening');
-  if (opening) { box.style.opacity = '0'; born.steps = [0, 0, 0]; born.net = 0; }
   fill();
   frameIt();
   show(target());
   // Phones and computers use different pieces, and the set that isn't showing is never downloaded.
   const images = box.clientWidth ? [...box.querySelectorAll('img')].map((img) => { img.loading = 'eager'; return img.decode().catch(() => {}); }) : [];
-  Promise.race([Promise.all(images), new Promise((r) => setTimeout(r, 2500))]).then(() => {
-    box.classList.add('ready');
-    const next = () => {
-      if (opening) (window as any).showWords?.();
-      nudge(opening ? 700 : 900);
-      if (target() !== 1) startHint();
-    };
-    if (opening) open(next); else next();
-  });
+  Promise.race([Promise.all(images), new Promise((r) => setTimeout(r, 2500))]).then(() => box.classList.add('ready'));
   });
 </script>

@@ -4,64 +4,26 @@ import Paper from '../components/Paper.astro';
 import Work from '../components/Work.astro';
 import { entries } from '../site';
 const work = await entries('work');
+const pieces = Object.keys(import.meta.glob('/public/paper/{corner,phone,bubble}/*.webp')).map((f) => f.replace('/public', ''));
+const small = '(max-width:760px),(max-aspect-ratio:12/10)', large = '(min-width:761px) and (min-aspect-ratio:1201/1000)';
 ---
 <Base overlay>
-  {/* Decides on the opening before anything is drawn, so the words never flash up first.
-      It plays on arrival or a refresh, not each time someone comes back to Home. */}
-  <script is:inline slot="head">
-    // The first screen is only the picture. The headline, name and menu arrive with a little scrolling.
-    (function () {
-      // With motion turned off the page never moves by itself, so everything shows from the start.
-      if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-      var place = function () { document.documentElement.classList.toggle('at-top', scrollY < 60); };
-      addEventListener('scroll', place, { passive: true });
-      place();
-    })();
-    (function () {
-      var root = document.documentElement, first = true;
-      if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-      try {
-        var nav = performance.getEntriesByType('navigation')[0];
-        // Someone sent straight to the projects shouldn't have to sit through the opening.
-        first = !location.hash && (!sessionStorage.getItem('opened') || (nav && nav.type === 'reload'));
-        sessionStorage.setItem('opened', '1');
-      } catch (e) {}
-      if (!first) return;
-      root.classList.add('opening');
-      // The words arrive when the picture has arrived, or sooner if someone scrolls or uses the keyboard.
-      window.showWords = function () {
-        if (!root.classList.contains('opening')) return;
-        root.classList.remove('opening');
-        root.classList.add('opened');
-      };
-      addEventListener('scroll', function () { if (scrollY > 4) showWords(); }, { passive: true });
-      addEventListener('keydown', function () { showWords(); });
-      setTimeout(showWords, 10000);
-    })();
-  </script>
+  {/* The picture's pieces are fetched straight away, so it is there as soon as the page opens. */}
+  {pieces.map((href) => <link slot="head" rel="preload" as="image" href={href} media={href.includes('phone') ? small : href.includes('corner') ? large : undefined} />)}
   <div class="zoom" data-zoom><section class="hero">
     <div class="stage wide"><Paper set="corner" threads /></div>
     <div class="stage narrow"><Paper set="phone" threads /></div>
     <div class="wrap words">
       <h1>What’s in a mind?</h1>
-      <p class="intro">I’m studying cognitive science and AI with an interest in AI safety. I want to understand the human mind and whether we’re creating digital minds.</p>
+      <p class="intro">I use cognitive science to understand minds, both human and digital. I work on AI safety because I want the transition to advanced AI to go well.</p>
     </div>
+    <a class="cue" href="#work">Scroll <span aria-hidden="true">↓</span></a>
   </section>
   <section class="wrap work" id="work"><h2><a href="/work/">Work <span aria-hidden="true">→</span></a></h2><Work items={work} /></section>
   </div>
 </Base>
 <style is:global>
   @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
-  .opening :is(footer.site,.work){opacity:0;pointer-events:none}
-  .opened :is(footer.site,.work){animation:arrive .8s ease-out backwards}
-  .opened :is(footer.site,.work){animation-delay:.25s}
-  header.site{transition:opacity .45s ease-out,transform .45s ease-out}
-  .words{transition:opacity .6s ease-out}
-  .at-top .words{opacity:0}
-  /* Tabbing to the menu with the keyboard still brings it up. */
-  .at-top header.site:not(:focus-within){opacity:0;transform:translateY(-10px)}
-  .at-top header.site:not(:focus-within) :is(.brand,nav){pointer-events:none}
-  @keyframes arrive{from{opacity:0}}
   footer.site{position:relative;z-index:3;pointer-events:none}
   footer.site .net{pointer-events:auto}
   /* The brain is already on this page, so the footer is plain here. The other pages have the thread. */
@@ -77,6 +39,11 @@ const work = await entries('work');
   .hero{position:relative;overflow:clip;height:100svh;min-height:560px;padding-top:60px}
   .stage{width:min(100%,1440px,(100svh - 60px)*1.86);min-width:900px;margin-left:auto}
   .words{position:absolute;left:max(0px,(100% - 1180px)/2);bottom:clamp(20px,5svh,52px);pointer-events:none;z-index:1}
+  /* Tells people there is more below, and goes as soon as they scroll. */
+  .cue{display:none;position:absolute;z-index:2;right:max(clamp(18px,4.5vw,56px),(100% - 1180px)/2 + clamp(18px,4.5vw,56px));bottom:clamp(16px,3svh,30px);min-height:44px;align-items:center;gap:.4em;font-size:19px;font-weight:500;text-decoration:none}
+  .cue:hover{text-decoration:underline}
+  .cue span{animation:bob 1.6s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(5px)}}
   .zoom{--big:clamp(36px,min(5.3vw,9.1svh),70px)}
   /* A W has empty space on its left, so both headings are nudged back to line up with the text below them. */
   .words h1{position:relative;width:min(560px,45vw);font-size:var(--big);margin-left:-.028em}
@@ -98,10 +65,12 @@ const work = await entries('work');
     .zoom{margin-bottom:calc(-1*var(--foot))}
     .zoom::after{content:'';display:block;height:var(--foot)}
     .hero{position:sticky;top:0}
+    .cue{display:inline-flex}
+    :global(.scrolled) .cue{opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
     /* The headline rises a little as the brain zooms in. The introduction appears beneath it on the way, and both carry on into the space the network leaves. */
     .words{transform:translateY(calc(-1*var(--over,0px) - var(--rise,0px) - 44svh*var(--lift,0)))}
     .intro{position:absolute;top:100%;left:clamp(18px,4.5vw,56px);margin-top:20px;width:max-content;max-width:min(var(--big)*10.52,56vw - 56px);opacity:calc(var(--grow,0)*4 - 1.2)}
-    .work{position:relative;z-index:2;margin-top:250vh;pointer-events:none;box-sizing:border-box;min-height:var(--fill,0px);display:flex;flex-direction:column}
+    .work{position:relative;z-index:2;margin-top:215vh;pointer-events:none;box-sizing:border-box;min-height:var(--fill,0px);display:flex;flex-direction:column}
     /* Spare height is shared between the space above the heading and the space below the list. */
     .work::before{content:'';flex:1}
     .work::after{content:'';flex:4}

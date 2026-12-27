@@ -18,6 +18,8 @@ const here = (href) => (href === '/' ? path === '/' : path.startsWith(href));
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {/* Colours the browser's own bars to match the page. */}
+    <meta name="theme-color" content="#fbf7eb" />
     <title>{full}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={new URL(path, Astro.site)} />
@@ -51,5 +53,18 @@ const here = (href) => (href === '/' ? path === '/' : path.startsWith(href));
         <a class="stop" href={href}><i class="node"><img src={`/paper/corner/${piece}.webp`} alt="" loading="lazy" /></i>{label === site.email ? <><span class="long">{label}</span><span class="brief">Email</span></> : <span>{label}</span>}</a>
       </>)}
     </div></div></footer>
+    <script>
+      // The name in the corner opens out as soon as someone scrolls down, and closes again back at the top.
+      const root = document.documentElement, named = (on: boolean) => root.classList.toggle('scrolled', on);
+      const place = () => named(scrollY > 8);
+      addEventListener('scroll', place, { passive: true });
+      place();
+      // Where the whole page fits on the screen there is nothing to scroll, so the attempt counts instead.
+      const still = () => root.scrollHeight - innerHeight <= 8;
+      addEventListener('wheel', (e) => { if (still() && Math.abs(e.deltaY) > 2) named(e.deltaY > 0); }, { passive: true });
+      let from = 0;
+      addEventListener('touchstart', (e) => { from = e.touches[0].clientY; }, { passive: true });
+      addEventListener('touchmove', (e) => { const by = from - e.touches[0].clientY; if (still() && Math.abs(by) > 12) named(by > 0); }, { passive: true });
+    </script>
   </body>
 </html>

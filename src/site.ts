@@ -5,7 +5,7 @@ export const site = {
   name: 'Matthew Elliott',
   // The top of every page shows this, and it grows into your full name when pointed at.
   short: 'Matt',
-  description: 'I’m studying cognitive science and AI with an interest in AI safety. I want to understand the human mind and whether we’re creating digital minds.',
+  description: 'I use cognitive science to understand minds, both human and digital. I work on AI safety because I want the transition to advanced AI to go well.',
   email: 'hello@matthew-elliott.co.uk',
   github: 'https://github.com/mattyell-cmd',
   linkedin: 'https://www.linkedin.com/in/mattelliott02/',
